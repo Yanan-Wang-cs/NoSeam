@@ -16,6 +16,8 @@ Negatives (as in the paper)
   P1  video cells : real (M0); UniVideo: real first61 (UniVideo); image cells: real image
 
 Recall at 1% FPR is read off the ROC curve by linear interpolation at FPR = 0.01.
+Group rows follow the paper's main table: head swap / face swap x paste-back / whole-frame video, means over methods,
+plus the image editors as one group. Extra cells (P1 full-step VACE, hard-paste controls, LivePortrait) are listed but not grouped.
 --bootstrap N adds 95% intervals by resampling identities (src_id) on both sides.
 """
 import argparse, csv, sys
@@ -25,6 +27,13 @@ import numpy as np
 _trapz = getattr(np, "trapezoid", None) or np.trapz   # np.trapz was removed in NumPy 2
 
 P2_REAL_VIDEO = ["real (N0)", "real ext-A", "real ext-B", "real ext-C"]
+# Group rows as in the paper's main table: method means per task and pipeline. Image editors are reported as their own group.
+GROUPS = [("Head swap, paste-back", "head", "paste-back"), ("Head swap, whole-frame video", "head", "whole-frame-video"),
+          ("Face swap, paste-back", "face", "paste-back"), ("Face swap, whole-frame video", "face", "whole-frame-video"),
+          ("Whole-frame image", "head", "whole-frame-image")]
+# Released as extra intervention data and not counted in any group: P1 full-step VACE-14B, the two hard-paste
+# seam controls, and LivePortrait reenactment.
+EXTRA = {"P1": {"VACE"}, "P2": set()}
 
 
 def roc_points(neg, pos):
@@ -91,7 +100,9 @@ def main():
         if len(neg) < 30 or len(pos) < 30:
             print(f"[skip] {m}: {len(neg)} negatives / {len(pos)} positives", file=sys.stderr); continue
         nv, pv = np.array([v[0] for v in neg.values()]), np.array([v[0] for v in pos.values()])
-        r = dict(method=m, category=cat, n_real=len(nv), n_fake=len(pv), auc=auc(nv, pv), tpr1=tpr_at(nv, pv))
+        task = next(rr["task"] for (mm, _), rr in meta.items() if mm == m)
+        extra = m in EXTRA.get(prot, set()) or cat not in ("paste-back", "whole-frame-video", "whole-frame-image")
+        r = dict(method=m, category=cat, task=task, extra=int(extra), n_real=len(nv), n_fake=len(pv), auc=auc(nv, pv), tpr1=tpr_at(nv, pv))
         if a.bootstrap:
             ni, pi = np.array([v[1] for v in neg.values()]), np.array([v[1] for v in pos.values()])
             ids = np.unique(np.r_[ni, pi]); A, T = [], []
@@ -102,14 +113,15 @@ def main():
             r.update(auc_lo=np.percentile(A, 2.5), auc_hi=np.percentile(A, 97.5), tpr1_lo=np.percentile(T, 2.5), tpr1_hi=np.percentile(T, 97.5))
         rows.append(r)
 
-    print(f"{'category':22s} {'method':26s} {'real':>6s} {'fake':>6s} {'AUC':>7s} {'TPR@1%':>8s}")
+    print(f"{'category':22s} {'method':26s} {'task':6s} {'real':>6s} {'fake':>6s} {'AUC':>7s} {'TPR@1%':>8s}")
     for r in rows:
         ci = f"  [{r['tpr1_lo']*100:.1f}, {r['tpr1_hi']*100:.1f}]" if "tpr1_lo" in r else ""
-        print(f"{r['category']:22s} {r['method']:26s} {r['n_real']:6d} {r['n_fake']:6d} {r['auc']:7.3f} {r['tpr1']*100:7.1f}%{ci}")
+        ex = "  (extra, not in groups)" if r["extra"] else ""
+        print(f"{r['category']:22s} {r['method']:26s} {r['task']:6s} {r['n_real']:6d} {r['n_fake']:6d} {r['auc']:7.3f} {r['tpr1']*100:7.1f}%{ci}{ex}")
     print()
-    for cat in ("paste-back", "whole-frame-video", "whole-frame-image", "manual-seam-control"):
-        g = [r for r in rows if r["category"] == cat]
-        if g: print(f"group mean  {cat:22s} AUC {np.mean([r['auc'] for r in g]):.3f}  TPR@1% {np.mean([r['tpr1'] for r in g])*100:.1f}%  ({len(g)} cells)")
+    for name, task, cat in GROUPS:
+        g = [r for r in rows if not r["extra"] and r["task"] == task and r["category"] == cat]
+        if g: print(f"group  {name:30s} AUC {np.mean([r['auc'] for r in g]):.3f}  TPR@1% {np.mean([r['tpr1'] for r in g])*100:.1f}%  ({len(g)} cells)")
     if a.out:
         with open(a.out, "w", newline="") as f:
             w = csv.DictWriter(f, fieldnames=list(rows[0].keys()) if rows else ["method"]); w.writeheader(); w.writerows(rows)

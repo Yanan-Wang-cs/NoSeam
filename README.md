@@ -39,11 +39,11 @@ docs/                project page (GitHub Pages)
 
 | Split | What it is | Real | Edited |
 |---|---|---|---|
-| **P2** main test set | real clips of new identities, each swapped to a different, unseen identity | 2,470 core + 7,581 extra real negatives | 8 paste-back, 10 whole-frame video, 4 whole-frame image cells |
-| **P1** aligned set | HeadSwapBench test clips; each editor restores the original person, so every fake is frame-aligned with its real clip | 689 clips, 102 identities | 8 paste-back, 8 whole-frame video, 4 image cells, 2 seam controls, 1 reenactment |
+| **P2** main test set | real clips of new identities, each swapped to a different, unseen identity | 2,470 core + 7,581 extra real negatives | 8 paste-back, 10 whole-frame video (7 methods), 4 whole-frame image cells |
+| **P1** aligned set | HeadSwapBench test clips; each editor restores the original person, so every fake is frame-aligned with its real clip | 689 clips, 102 identities | 8 paste-back, 7 whole-frame video, 4 whole-frame image cells; extra (not in group scores): full-step VACE-14B, 2 hard-paste seam controls, LivePortrait reenactment |
 | **Training split** | the detector-training data of the paper: the same editors on HeadSwapBench training identities, disjoint from P1 and P2 | 2,500 train + 735 val clips, plus VAE round-trip reals | the 9 groups of the Full NoSeam recipe and the ablation groups |
 
-- Every P1/P2 video keeps the original audio of its source clip, so the fakes stay lip-synced with the real speech. Training clips are silent.
+- P1/P2 videos keep the original audio of their source clip (where the source has audio), so the fakes stay lip-synced with the real speech. Training clips are silent.
 - Each editor is one uncompressed tar whose files are named by clip key, so real and fake samples pair by name.
 - `metadata/{P1,P2,train}.csv` list every sample: method, category (paste-back / whole-frame video / whole-frame image / real), task, identity and source corpus.
 - The dataset card describes the training recipe. The FF++ replay data used in training is third-party and not included.
@@ -108,10 +108,12 @@ python eval/quickstart.py --root ./NoSeam --protocol P1 --out scores_p1.csv
 python eval/evaluate.py --metadata NoSeam/metadata/P1.csv --scores scores_p1.csv --bootstrap 1000   # aligned set, with 95% intervals
 ```
 
-`evaluate.py` reports AUC and recall at 1% FPR for every cell and the group means, with the negatives of the paper: all four
-real sets for P2 video cells, `real image` for image cells, and the first 61 frames of the real videos for UniVideo, whose
-outputs have 61 frames (`quickstart.py` writes these scores as `real first61`). `--bootstrap N` adds 95% intervals by
-resampling identities.
+`evaluate.py` reports AUC and recall at 1% FPR for every cell, with the negatives of the paper: all four real sets for P2
+video cells, `real image` for image cells, and the first 61 frames of the real videos for UniVideo, whose outputs have 61
+frames (`quickstart.py` writes these scores as `real first61`). It then prints the group rows of the paper's main table:
+head swap and face swap, each split into paste-back and whole-frame video, as means over methods, plus the image editors
+as their own group. The paper's Top-4 rows average these numbers over Effort, GenD, VLAForge and GenD-PE.
+`--bootstrap N` adds 95% intervals by resampling identities.
 
 ## 5. Notes
 
@@ -152,11 +154,11 @@ docs/                项目主页（GitHub Pages）
 
 | 部分 | 内容 | 真实样本 | 编辑样本 |
 |---|---|---|---|
-| **P2** 主测试集 | 新身份的真实视频，每条换成另一个未见过的身份 | 2,470 条核心 + 7,581 条额外真实负样本 | 8 个贴回式、10 个整帧视频、4 个整帧图像格子 |
-| **P1** 对齐集 | HeadSwapBench 测试集视频；每个编辑方法把人换回原来的人，因此伪造视频与真实视频逐帧对齐 | 689 条，102 个身份 | 8 个贴回式、8 个整帧视频、4 个图像格子、2 个人为加缝对照、1 个表情重演 |
+| **P2** 主测试集 | 新身份的真实视频，每条换成另一个未见过的身份 | 2,470 条核心 + 7,581 条额外真实负样本 | 8 个贴回式、10 个整帧视频（7 个方法）、4 个整帧图像格子 |
+| **P1** 对齐集 | HeadSwapBench 测试集视频；每个编辑方法把人换回原来的人，因此伪造视频与真实视频逐帧对齐 | 689 条，102 个身份 | 8 个贴回式、7 个整帧视频、4 个整帧图像格子；另有不计入分组结果的附加格子：全步数 VACE-14B、2 个人为加缝对照、LivePortrait 表情重演 |
 | **训练集** | 论文中训练检测器用的数据：同样的编辑方法作用于 HeadSwapBench 训练身份，与 P1、P2 不重叠 | 2,500 条训练 + 735 条验证，另有经过 VAE 编解码的真实视频 | 完整 NoSeam 配方的 9 组，以及消融实验用的各组 |
 
-- P1/P2 的每条视频都保留了源视频的原始音频，伪造视频与真实语音口型同步。训练集视频没有音频。
+- P1/P2 视频保留了源视频的原始音频（源视频有音频时），伪造视频与真实语音口型同步。训练集视频没有音频。
 - 每个编辑方法一个不压缩的 tar，文件按视频片段 key 命名，真实样本和伪造样本按文件名对应。
 - `metadata/{P1,P2,train}.csv` 列出每个样本的方法、类别（贴回式 / 整帧视频 / 整帧图像 / 真实）、任务、身份和来源语料。
 - 训练配方见数据集页面说明。训练时用到的 FF++ 回放数据属于第三方，不包含在内。
@@ -218,7 +220,7 @@ python eval/quickstart.py --root ./NoSeam --protocol P1 --out scores_p1.csv
 python eval/evaluate.py --metadata NoSeam/metadata/P1.csv --scores scores_p1.csv --bootstrap 1000   # 对齐集，附 95% 区间
 ```
 
-`evaluate.py` 输出每个格子以及各组平均的 AUC 和 1% 误报率下的召回，负样本与论文一致：P2 视频格子用全部四组真实视频，图像格子用 `real image`，UniVideo 的输出只有 61 帧，所以用真实视频的前 61 帧（`quickstart.py` 会把这些分数写成 `real first61`）。`--bootstrap N` 会按身份重采样，给出 95% 区间。
+`evaluate.py` 输出每个格子的 AUC 和 1% 误报率下的召回，负样本与论文一致：P2 视频格子用全部四组真实视频，图像格子用 `real image`，UniVideo 的输出只有 61 帧，所以用真实视频的前 61 帧（`quickstart.py` 会把这些分数写成 `real first61`）。之后按论文主表的分组输出：换头和换脸各分贴回式和整帧视频，按方法求平均；图像编辑方法单独成组。论文中的 Top-4 行是这些数字在 Effort、GenD、VLAForge、GenD-PE 四个检测器上的平均。`--bootstrap N` 会按身份重采样，给出 95% 区间。
 
 ## 5. 说明
 
