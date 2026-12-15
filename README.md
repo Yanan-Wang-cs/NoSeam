@@ -2,7 +2,7 @@
 
 **English** | [中文](#中文说明)
 
-[**Paper (arXiv)**](#citation) (link coming soon) · [**Project page**](https://yanan-wang-cs.github.io/NoSeam/) · [**Dataset (HF)**](https://huggingface.co/datasets/yananwang-MBZUAI/NoSeam)
+[**Paper (arXiv)**](https://arxiv.org/abs/2612.22751) · [**Project page**](https://yanan-wang-cs.github.io/NoSeam/) · [**Dataset (HF)**](https://huggingface.co/datasets/yananwang-MBZUAI/NoSeam)
 
 Face-forgery detectors are trained and tested on paste-back swaps: a face or head is generated locally and pasted back into
 the real frame, which leaves a compositing seam. Recent video and image editors regenerate the whole frame instead, so there
@@ -123,7 +123,19 @@ as their own group. The paper's Top-4 rows average these numbers over Effort, Ge
 
 ## Citation
 
-The arXiv link and BibTeX will be added here once the paper is public.
+```bibtex
+@misc{wang2026noseam,
+      title={NoSeam: Exposing a Detection Gap in Whole-Frame Person Editing},
+      author={Yanan Wang and Tianyi Wang and Shengcai Liao and Guangyi Liu and Khaled Shuaib and Xiaodan Liang},
+      year={2026},
+      eprint={2612.22751},
+      archivePrefix={arXiv},
+      primaryClass={cs.CV},
+      url={https://arxiv.org/abs/2612.22751},
+}
+```
+
+Yanan Wang and Tianyi Wang contributed equally.
 
 Code in this repository is released under Apache-2.0. The dataset is released separately under the NoSeam Data Research
 License (non-commercial research only, no redistribution, no identity misuse, takedown on request); see the dataset card.
@@ -136,7 +148,7 @@ Takedown requests: yanan.wang.cs@gmail.com.
 
 [English](#noseam-exposing-a-detection-gap-in-whole-frame-person-editing) | **中文**
 
-[**论文 (arXiv)**](#引用与许可)（链接即将公开）· [**项目主页**](https://yanan-wang-cs.github.io/NoSeam/) · [**数据集 (HF)**](https://huggingface.co/datasets/yananwang-MBZUAI/NoSeam)
+[**论文 (arXiv)**](https://arxiv.org/abs/2612.22751) · [**项目主页**](https://yanan-wang-cs.github.io/NoSeam/) · [**数据集 (HF)**](https://huggingface.co/datasets/yananwang-MBZUAI/NoSeam)
 
 现有的人脸伪造检测器都是在贴回式换脸上训练和测试的：先在局部生成人脸或人头，再贴回真实画面，因此会留下拼接缝。而近期的视频和图像编辑模型会重新生成整帧画面，没有拼接缝。NoSeam 用两种方式编辑同一批真实视频和参考身份，编码方式和真实对照也完全相同，因此可以直接比较两条管线。在换头任务上，29 个检测器中最强的 4 个在 1% 误报率下能检出 67% 的贴回式伪造，但只能检出 22% 的整帧生成伪造。
 
@@ -231,6 +243,6 @@ python eval/evaluate.py --metadata NoSeam/metadata/P1.csv --scores scores_p1.csv
 <a id="引用与许可"></a>
 ## 引用与许可
 
-论文公开后会在这里补上 arXiv 链接和 BibTeX。
+引用格式见英文部分（BibTeX）。Yanan Wang 与 Tianyi Wang 为共同第一作者。
 
 本仓库代码采用 Apache-2.0 许可。数据集单独以 NoSeam Data Research License 发布（仅限非商业研究，禁止再分发，禁止滥用身份，收到请求即下架），详见数据集页面。下架请求请发送至 yanan.wang.cs@gmail.com。
